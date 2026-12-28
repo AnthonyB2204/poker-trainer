@@ -3,7 +3,7 @@ import { rankOf, suitOf, RANKS } from './cards.js';
 import { POSITIONS, BLIND } from './assumptions.js';
 import { dealSpot } from './spots.js';
 import { analyze } from './analyze.js';
-import { explain, story, optionLabel, bb, pct, TYPE_NAME } from './explain.js';
+import { explain, story, stacks, optionLabel, bb, pct, TYPE_NAME } from './explain.js';
 import * as P from './progress.js';
 
 const $ = (id) => document.getElementById(id);
@@ -18,7 +18,6 @@ const SUIT = [['♣', 'clubs'], ['♦', 'diamonds'], ['♥', 'hearts'], ['♠', 
 const RANK_NAME = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'jack', 'queen', 'king', 'ace'];
 const SEAT_LABEL = { UTG: 'First', HJ: 'Middle', CO: 'Cutoff', BTN: 'Button', SB: 'Small blind', BB: 'Big blind' };
 const GRADE_LABEL = { optimal: 'Optimal', good: 'Good', mistake: 'Mistake', blunder: 'Blunder' };
-const KEYS = { fold: 'F', check: 'C', call: 'C', raise: 'R', raiseBig: 'T' };
 
 let storage = null;
 try { storage = window.localStorage; } catch { /* blocked: play on without saving */ }
@@ -83,16 +82,17 @@ function drawTable() {
 
 function drawChoices() {
   const buttons = spot.options.map((option) => {
-    const button = el('button', `choice ${option.kind}`, el('span', '', optionLabel(option)), el('kbd', '', KEYS[option.id]));
+    const button = el('button', `choice ${option.kind}`, optionLabel(option));
     button.type = 'button';
     button.addEventListener('click', () => answer(option.id));
     return button;
   });
   $('panel').className = 'panel';
-  $('panel').replaceChildren(el('h2', '', 'What do you do?'), el('div', `choices n${buttons.length}`, ...buttons));
+  $('panel').replaceChildren(el('h2', '', 'What do you do?'), el('div', `choices n${buttons.length}`, ...buttons),
+    el('p', 'hint', 'BB means big blind.'));
 }
 
-function winBar({ win, need, real }) {
+function winBar({ text, win, need, real }) {
   const shown = real ?? win;
   const fill = el('div', `fill ${shown >= need ? 'enough' : 'short'}`);
   fill.style.width = pct(shown);
@@ -101,8 +101,9 @@ function winBar({ win, need, real }) {
   const track = el('div', 'track', fill, mark);
   track.setAttribute('aria-hidden', 'true');
   return el('div', 'winbar',
-    el('p', 'winbar-row', el('span', '', real === null ? 'Your hand wins ' : 'In practice, worth ', el('strong', '', pct(shown))), el('span', '', 'You need ', el('strong', '', pct(need)))),
-    track);
+    el('p', '', text),
+    track,
+    el('p', 'winbar-row', el('span', '', real === null ? 'You win ' : 'In practice ', el('strong', '', pct(shown))), el('span', '', 'You need ', el('strong', '', pct(need)))));
 }
 
 function valueTable(options) {
@@ -119,19 +120,19 @@ function valueTable(options) {
 function drawFeedback(e) {
   const heading = el('h2', 'verdict', el('span', `badge ${e.grade}`, GRADE_LABEL[e.grade]), el('span', '', e.headline));
   heading.tabIndex = -1;
-  const next = el('button', 'primary next', el('span', '', 'Next hand'), el('kbd', '', 'Enter'));
+  const next = el('button', 'primary next', 'Next hand');
   next.type = 'button';
   next.addEventListener('click', deal);
 
   const details = el('div', 'details', valueTable(e.options),
     el('p', 'assume', e.assumption),
-    ...e.notes.map((n) => el('p', 'note', n)),
     el('p', 'luck', 'You are graded on the decision, not on how the cards fall.'));
-  const facts = e.facts && el('dl', 'facts', ...e.facts.map(([k, v]) => el('div', '', el('dt', '', k), el('dd', '', v))));
+  const facts = e.facts.length ? el('dl', 'facts', ...e.facts.map(([k, v]) => el('div', '', el('dt', '', k), el('dd', '', v)))) : null;
 
   $('panel').className = `panel answered ${e.grade}`;
   $('panel').replaceChildren(heading,
-    el('div', 'main-why', el('p', 'why', e.handNow ? `${e.handNow} ` : '', e.why), e.cost ? el('p', 'cost', e.cost) : null, e.bar ? winBar(e.bar) : facts),
+    el('div', 'main-why', e.cost ? el('p', 'cost', e.cost) : null, e.bar ? winBar(e.bar) : null, facts,
+      el('p', 'why', e.handNow ? `${e.handNow} ` : '', e.why), ...e.notes.map((n) => el('p', 'note', n))),
     details, el('div', 'next-row', next));
   heading.focus({ preventScroll: true });
   if ($('panel').getBoundingClientRect().top > window.innerHeight * 0.45) {
@@ -154,7 +155,7 @@ function deal() {
   answered = false;
   drawTable();
   $('hole').replaceChildren(...[...spot.hole].sort((a, b) => b - a).map(cardView));
-  $('story').replaceChildren(...story(spot).map((line) => el('p', '', line)));
+  $('story').replaceChildren(...story(spot).map((line) => el('p', '', line)), el('p', 'stacks', stacks(spot)));
   drawChoices();
   window.scrollTo(0, 0);
   // Work out the answer while the player is thinking, so the grade appears instantly.
@@ -218,24 +219,6 @@ function drawProgress() {
     reset,
   ].filter(Boolean));
 }
-
-document.addEventListener('keydown', (event) => {
-  if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || document.querySelector('dialog[open]')) return;
-  const key = event.key.toLowerCase();
-  if (answered) {
-    // Enter on a focused button already clicks it.
-    if (key === 'n' || ((key === 'enter' || key === ' ') && !event.target.closest('button'))) {
-      event.preventDefault();
-      deal();
-    }
-    return;
-  }
-  const option = spot.options.find((o) => KEYS[o.id].toLowerCase() === key);
-  if (option) {
-    event.preventDefault();
-    answer(option.id);
-  }
-});
 
 // Focus the title, not the button at the bottom, so the window opens at the top.
 function openDialog(id) {

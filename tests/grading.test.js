@@ -46,3 +46,11 @@ await test('the same spot always gets the same grade', () => {
   const spot = vsOpenSpot('BB', 'CO', c('Qs 8s'));
   assert.deepEqual(analyze(spot), analyze(spot));
 });
+
+await test('position is mentioned only when it changes the answer', () => {
+  const change = (spot) => analyze(spot).positionChange;
+  assert.deepEqual(change(openSpot('UTG', c('Ks 8h'))), { kind: 'raise', seat: 'BTN' });
+  assert.equal(change(openSpot('UTG', c('As Ah'))), null);
+  assert.equal(change(openSpot('UTG', c('7s 2h'))), null);
+  assert.equal(change(facingBetSpot('BB', 'BTN', c('9s 8s'), c('Kd Qd 4c'), 'large')), null);
+});

@@ -1,0 +1,6 @@
+{
+	// Free Cloudflare setup: static files only, no server code and no database.
+	"name": "poker-trainer",
+	"compatibility_date": "2026-12-01",
+	"assets": { "directory": "./public" }
+}

@@ -7,6 +7,7 @@ import * as A from './assumptions.js';
 import { ANY_TWO, withoutCards, subtract, intersect, totalWeight, tighten } from './ranges.js';
 import { equityVsRange, flopEquityByCombo } from './equity.js';
 import { describeFlop } from './flop.js';
+import { openSpot } from './spots.js';
 
 const TRIALS = 12000;
 const SLOPE = 0.9; // how much strong hands gain, and weak hands lose, beyond their raw chances
@@ -199,7 +200,7 @@ export function flopStartingRange(spot) {
   return A.bigBlindDefence(spot.hero).call; // they called our raise from the big blind
 }
 
-function analyzeFlop(spot) {
+function analyzeFlop(spot, eq) {
   const { hole, board, pot, toCall, heroIn, villainIn, heroLast } = spot;
   const mine = describeFlop(hole, board);
   const shareTable = A.FLOP_SHARE[heroLast ? 'last' : 'first'];
@@ -207,7 +208,7 @@ function analyzeFlop(spot) {
   const shareAt = (equity) => clamp(shareTable[mine.bucket] + (equity - 0.5) * 0.4, 0.3, 1.25);
   const betting = toCall > 0 ? A.FLOP_BET[spot.betSize] : null;
 
-  const hands = flopEquityByCombo(hole, board, flopStartingRange(spot)).map(({ combo, equity }) => {
+  const hands = eq.flop(flopStartingRange(spot)).map(({ combo, equity }) => {
     const { bucket } = describeFlop([combo[0], combo[1]], board);
     return { equity, bucket, weight: combo[2] * (betting ? betting[bucket] : 1) };
   });
@@ -260,13 +261,7 @@ export function gradeFor(loss, pot) {
   return 'blunder';
 }
 
-export function analyze(spot, trials = TRIALS) {
-  const rng = makeRng(seedOf(spot));
-  const cache = new Map();
-  const eq = (range) => {
-    if (!cache.has(range)) cache.set(range, equityVsRange(spot.hole, spot.board, range, rng, trials));
-    return cache.get(range);
-  };
+function solve(spot, eq) {
   const work = { open: analyzeOpen, vsOpen: analyzeVsOpen, vsReraise: analyzeVsReraise }[spot.type] || analyzeFlop;
   const local = { ...spot, options: spot.options.map((o) => ({ ...o })) };
   const { values, info } = work(local, eq);
@@ -280,4 +275,37 @@ export function analyze(spot, trials = TRIALS) {
     best: options.find((o) => o.loss === 0),
     needed: spot.toCall > 0 ? spot.toCall / (spot.pot + spot.toCall) : null,
   };
+}
+
+/** The same hand from the opposite position, or null if there is no useful comparison. */
+function otherPosition(spot, best) {
+  if (spot.type !== 'open') return { ...spot, heroLast: !spot.heroLast };
+  const hero = best.kind === 'raise' ? 'UTG' : 'BTN';
+  return spot.hero === hero || spot.hero === 'SB' ? null : openSpot(hero, spot.hole);
+}
+
+/** If position decides the answer, what would be right from the other position? Otherwise null. */
+function positionChange(spot, result, eq) {
+  const other = otherPosition(spot, result.best);
+  if (!other) return null;
+  const there = solve(other, eq);
+  const { kind } = there.best;
+  if (kind === result.best.kind) return null;
+  // Ignore near-ties: both answers must be clearly right in their own position.
+  const near = (options, k) => options.some((o) => o.kind === k && o.grade === 'optimal');
+  if (near(result.options, kind) || near(there.options, result.best.kind)) return null;
+  return { kind, seat: spot.type === 'open' ? other.hero : null };
+}
+
+export function analyze(spot, trials = TRIALS) {
+  const rng = makeRng(seedOf(spot));
+  const cache = new Map();
+  const eq = (range) => {
+    if (!cache.has(range)) cache.set(range, equityVsRange(spot.hole, spot.board, range, rng, trials));
+    return cache.get(range);
+  };
+  let combos = null;
+  eq.flop = (range) => (combos ??= flopEquityByCombo(spot.hole, spot.board, range));
+  const result = solve(spot, eq);
+  return { ...result, positionChange: positionChange(spot, result, eq) };
 }

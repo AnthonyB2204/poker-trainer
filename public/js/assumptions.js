@@ -10,15 +10,6 @@ export const POSITION_NAME = {
   UTG: 'first to act', HJ: 'middle position', CO: 'the cutoff',
   BTN: 'the Button', SB: 'the small blind', BB: 'the big blind',
 };
-export const POSITION_NOTE = {
-  UTG: 'First to act: five players still have to act after you, so you need a stronger hand.',
-  HJ: 'Middle position: four players still have to act after you.',
-  CO: 'The cutoff is one seat before the Button. Only three players are left behind you.',
-  BTN: 'The Button is the best seat: you act last on every street after this one.',
-  SB: 'Small blind: you already have half a blind in, but you act first after the flop.',
-  BB: 'Big blind: you already have one blind in, so calling costs you less.',
-};
-
 /** Who acts later after the flop has "position", which is an advantage. */
 const POSTFLOP_ORDER = ['SB', 'BB', 'UTG', 'HJ', 'CO', 'BTN'];
 export const actsLast = (me, them) => POSTFLOP_ORDER.indexOf(me) > POSTFLOP_ORDER.indexOf(them);

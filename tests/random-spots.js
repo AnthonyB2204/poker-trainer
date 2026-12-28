@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { makeRng } from '../public/js/cards.js';
 import { analyze } from '../public/js/analyze.js';
 import { dealSpot } from '../public/js/spots.js';
-import { explain, story, optionLabel } from '../public/js/explain.js';
+import { explain, story, stacks, optionLabel } from '../public/js/explain.js';
 
 export const checkRandomSpots = (seed, count) => test(`${count} random spots (seed ${seed}): chips add up, numbers are sane, words are complete`, () => {
   const rng = makeRng(seed);
@@ -28,9 +28,11 @@ export const checkRandomSpots = (seed, count) => test(`${count} random spots (se
       assert.ok(Number.isFinite(o.value) && Math.abs(o.value) < 101, `${where} ${o.id} ${o.value}`);
       if (o.foldChance != null) assert.ok(o.foldChance >= 0 && o.foldChance <= 1);
       const e = explain(spot, a, o.id);
-      const words = [e.headline, e.why, e.cost, e.handNow, e.assumption, ...e.notes, ...story(spot), optionLabel(o), ...(e.facts || []).flat()].join(' ');
+      const words = [e.headline, e.why, e.cost, e.handNow, e.assumption, ...e.notes, ...story(spot), stacks(spot), optionLabel(o), ...e.facts.flat(), e.bar ? e.bar.text : ''].join(' ');
       assert.ok(!/undefined|NaN|null|\[object/.test(words), `${where}: ${words}`);
-      assert.ok(e.bar || e.facts);
+      assert.ok(e.bar || e.facts.length, 'always shows some probabilities');
+      assert.equal(e.why.match(/[.!?](\s|$)/g).length, 1, `why is one sentence: ${e.why}`);
+      if (o.grade === 'mistake' || o.grade === 'blunder') assert.ok(e.headline.includes(optionLabel(a.best)), 'names the best play');
       // The picture must agree with the verdict: never "enough to call" next to "fold".
       if (e.bar && a.best.kind === 'fold') assert.ok((e.bar.real ?? e.bar.win) <= e.bar.need + 0.001, `${where}: bar contradicts fold`);
       if (/usually ahead/.test(e.why)) assert.ok(['monster', 'strong', 'medium'].includes(a.mine.bucket), where);

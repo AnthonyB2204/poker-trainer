@@ -14,7 +14,11 @@ Needs Node 16 or newer. There is nothing to install and no build step.
     npm start -- --lan      # also reachable from a phone on the same Wi-Fi
     npm test
 
-To deploy, publish the `public/` folder as a static site.
+## Put it online
+
+Cloudflare's free plan serves the `public/` folder (set up in `wrangler.jsonc`). Needs `wrangler` and Node 22 or newer:
+
+    wrangler deploy
 
 ## Where things are
 
