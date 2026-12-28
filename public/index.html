@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Poker Trainer</title>
+  <meta name="description" content="Practice No-Limit Hold'em decisions and learn why each one is right or wrong.">
+  <meta name="theme-color" content="#173f31">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Poker Trainer</h1>
+    <p id="score" class="score" aria-live="polite"></p>
+    <nav>
+      <button type="button" id="open-progress" class="quiet">Progress</button>
+      <button type="button" id="open-help" class="quiet">Help</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="play" aria-label="The hand">
+      <div id="table" class="table"></div>
+      <div class="hand">
+        <div id="hole" class="hole"></div>
+        <div id="story" class="story"></div>
+      </div>
+    </section>
+    <section id="panel" class="panel" aria-label="Your decision"></section>
+  </main>
+
+  <dialog id="help" aria-labelledby="help-title">
+    <h2 id="help-title" tabindex="-1">How it works</h2>
+    <p>You get a hand and a situation. Choose what you would do, and you will see right away how good the choice was and why.</p>
+    <p><strong>You are graded on the decision, not on luck.</strong> A good call can lose and a bad call can win. What counts is what you knew at the time.</p>
+    <h3>Words you will see</h3>
+    <dl>
+      <dt>BB</dt><dd>One big blind. All amounts use it. In a $1/$2 game, 5 BB is $10. Everyone starts each hand with 100 BB.</dd>
+      <dt>Button</dt><dd>The dealer seat, marked D. It acts last after the flop, which is a big advantage.</dd>
+      <dt>Cutoff</dt><dd>The seat just before the Button.</dd>
+      <dt>Draw</dt><dd>A hand that needs one more card to make a straight or a flush.</dd>
+      <dt>Raise for value</dt><dd>Raising because worse hands will pay you.</dd>
+    </dl>
+    <h3>Grades</h3>
+    <dl class="grades">
+      <dt class="optimal">Optimal</dt><dd>The best play, or just as good.</dd>
+      <dt class="good">Good</dt><dd>Costs very little.</dd>
+      <dt class="mistake">Mistake</dt><dd>Costs real chips over time.</dd>
+      <dt class="blunder">Blunder</dt><dd>Costs a lot. Worth remembering.</dd>
+    </dl>
+    <p class="keys">Keyboard: <kbd>F</kbd> fold, <kbd>C</kbd> call or check, <kbd>R</kbd> raise, <kbd>T</kbd> bigger raise, <kbd>Enter</kbd> next hand.</p>
+    <p class="small">The values are estimates based on a typical opponent. Every answer tells you what it assumed.</p>
+    <form method="dialog"><button class="primary">Start playing</button></form>
+  </dialog>
+
+  <dialog id="progress" aria-labelledby="progress-title">
+    <h2 id="progress-title" tabindex="-1">Your progress</h2>
+    <div id="progress-body"></div>
+    <form method="dialog"><button class="primary">Close</button></form>
+  </dialog>
+
+  <noscript>Poker Trainer needs JavaScript to deal the cards.</noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
