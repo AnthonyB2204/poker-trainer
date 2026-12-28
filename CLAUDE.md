@@ -6,15 +6,18 @@ A poker training app for Anthony's dad: simulate poker situations, ask the playe
 - Anthony's dad: experienced casual player, not a solver grinder. Plain language, no jargon without a one-line explanation. Big readable cards, big tap targets. Web only, phone-first: Anthony Dec 28, 2026 — get it running straight in the web, no need to worry about desktop for this.
 - The goal is better decisions, not memorizing charts. Every grade must teach *why* in one or two sentences.
 
-## Core loop (v1)
-1. Deal a situation: No-Limit Hold'em, player's hole cards, position, stack sizes, pot, board (preflop/flop/turn/river), action so far, bet facing the player.
-2. Player chooses: fold / call / raise (with sizing options).
-3. Grade immediately: optimal / good / mistake / blunder, with the math shown simply:
-   - Hand equity vs a reasonable opponent range (Monte Carlo simulation is fine)
+## Core loop (v1) — Anthony's design, Dec 28, 2026
+"It just gives you a situation. Maybe current cards, current bet or option, current flop — basically all context needed to make a decision. Then you make a decision. Then it grades your decision, tells you what would have been best, and then shows probabilities to reinforce its best choice."
+
+1. Present ONE decision with all context needed: No-Limit Hold'em, player's hole cards, position, stack sizes, pot, board/flop, action so far, current bet facing the player.
+2. Player decides: fold / call / raise (with sizing options).
+3. Grade the decision, name what would have been best, then show the probabilities that reinforce the best choice:
+   - Win probability (hand equity vs a reasonable opponent range; Monte Carlo simulation is fine)
    - Pot odds: "You need to win about X% of the time to call profitably; your hand wins about Y%."
-   - Expected value of each option in big blinds
-   - Position and stack-depth notes when they matter
-4. Next hand. Track score over time: accuracy by street and by decision type, so weak spots are visible.
+   - Expected value of each option in big blinds, best option highlighted
+   - One plain sentence on why, plus position/stack notes only when they change the answer
+4. Next situation immediately. Track score over time: accuracy by street and by decision type, so weak spots are visible.
+No hand plays out to showdown, no opponents acting after the decision — the decision and its grade are the whole game.
 
 ## Design principles
 - Decisions, not outcomes: grade the choice with the information available, never by whether the card came. Say so in the UI.
